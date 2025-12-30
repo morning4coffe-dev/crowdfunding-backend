@@ -15,7 +15,10 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = req.user?._id.toString() || null;
+      console.log('Incoming POST /api/contributions', { userId, body: req.body });
       const contribution = await contributionService.createContribution(userId, req.body);
+
+      console.log('Contribution created (server):', { id: contribution._id.toString(), projectId: contribution.projectId.toString(), userId });
 
       // Create payment intent
       const { clientSecret } = await paymentService.createPaymentIntent(contribution._id.toString());
@@ -42,6 +45,22 @@ router.get(
         req.user!._id.toString()
       );
       res.json(contribution);
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// GET /api/contributions/:id/status
+// Lightweight status endpoint for polling payment status (optional auth)
+router.get(
+  '/:id/status',
+  optionalAuth,
+  validate({ params: objectIdSchema }),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const contribution = await contributionService.getContributionById(req.params.id, req.user?._id?.toString());
+      res.json({ status: contribution.status });
     } catch (error) {
       next(error);
     }

@@ -41,6 +41,9 @@ export async function handleStripeWebhook(
   // Get external event ID
   const externalEventId = (payload.data as Record<string, unknown>)?.id as string || crypto.randomUUID();
 
+  // Debug: incoming payload
+  console.log('Stripe webhook received:', { type: payload.type, externalEventId, signatureValid });
+
   // Store event for idempotency
   const existingEvent = await PaymentEvent.findOne({
     provider: PaymentProvider.STRIPE,
@@ -48,6 +51,7 @@ export async function handleStripeWebhook(
   });
 
   if (existingEvent) {
+    console.log('Stripe webhook: event already exists, skipping processing', { externalEventId });
     // Already processed
     return;
   }
@@ -67,7 +71,9 @@ export async function handleStripeWebhook(
     switch (payload.type) {
       case 'payment_intent.succeeded': {
         const intentId = (payload.data as Record<string, unknown>)?.id as string;
+        console.log('Stripe webhook: payment_intent.succeeded for intentId=', intentId);
         const contribution = await Contribution.findOne({ 'payment.intentId': intentId });
+        console.log('Stripe webhook: contribution lookup result', { contributionId: contribution?._id?.toString() });
 
         if (contribution) {
           await contributionService.markContributionSucceeded(contribution._id.toString(), {
@@ -78,6 +84,9 @@ export async function handleStripeWebhook(
           });
 
           event.contributionId = contribution._id;
+          console.log('Stripe webhook: marked contribution succeeded', { contributionId: contribution._id.toString() });
+        } else {
+          console.log('Stripe webhook: no contribution found for intentId', { intentId });
         }
         break;
       }

@@ -45,7 +45,10 @@ export async function getUserContributions(userId: string, page = 1, limit = 20)
 
   const [contributions, total] = await Promise.all([
     Contribution.find({ userId, status: ContributionStatus.SUCCEEDED })
-      .populate('projectId', 'title shortDescription images status')
+      .populate(
+        'projectId',
+        'title shortDescription images status targetAmount rewards ownerId createdAt deadlineAt category description stats'
+      )
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),

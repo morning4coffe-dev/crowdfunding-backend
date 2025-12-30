@@ -14,6 +14,13 @@ import adminRoutes from './routes/admin.js';
 
 const app = express();
 
+// Simple request logger to help debug incoming API calls
+app.use((req, _res, next) => {
+  const safeBody = ['POST', 'PUT', 'PATCH'].includes(req.method) ? req.body : undefined;
+  console.log(`Incoming ${req.method} ${req.originalUrl}`, safeBody ? { body: safeBody } : '');
+  next();
+});
+
 // Security middlewares
 app.use(helmet());
 app.use(cors({

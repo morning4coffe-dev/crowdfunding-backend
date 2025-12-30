@@ -20,6 +20,7 @@ router.post(
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         expires: expiresAt,
+        path: '/',
       });
 
       res.status(201).json({
@@ -55,6 +56,7 @@ router.post(
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
         expires: expiresAt,
+        path: '/',
       });
 
       res.json({
@@ -79,7 +81,7 @@ router.post('/logout', authenticate, async (req: Request, res: Response, next: N
   try {
     await authService.logout(req.sessionId!);
 
-    res.clearCookie('session');
+    res.clearCookie('session', { path: '/' });
     res.json({ message: 'Logged out successfully' });
   } catch (error) {
     next(error);

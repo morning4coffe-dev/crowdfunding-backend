@@ -27,7 +27,12 @@ export async function createContribution(
   }
 
   if (project.status !== ProjectStatus.ACTIVE) {
-    throw new AppError(400, 'Project is not active', 'PROJECT_NOT_ACTIVE');
+    const allowInactive = process.env.ALLOW_INACTIVE_CONTRIBUTIONS === 'true';
+    if (!allowInactive) {
+      throw new AppError(400, 'Project is not active', 'PROJECT_NOT_ACTIVE');
+    } else {
+      console.warn(`ALLOW_INACTIVE_CONTRIBUTIONS enabled — allowing contribution to project ${project._id} with status ${project.status}`);
+    }
   }
 
   if (new Date() > project.deadlineAt) {

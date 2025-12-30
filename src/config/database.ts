@@ -21,7 +21,15 @@ export async function connectDatabase(options: ConnectionOptions = {}): Promise<
 
   while (retries < maxRetries) {
     try {
-      const connection = await mongoose.connect(MONGODB_URI);
+      const mongooseOptions = {
+        // Prefer IPv4 to avoid attempts to reach ::1 on macOS when MongoDB
+        // is only listening on IPv4. Also set sensible timeouts for fast failover.
+        family: 4,
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 10000,
+      } as mongoose.ConnectOptions;
+
+      const connection = await mongoose.connect(MONGODB_URI, mongooseOptions);
       isConnected = true;
       console.log('MongoDB connected successfully');
 
